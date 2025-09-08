@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>콘티마법사</title>
+    <!-- Tailwind CSS CDN을 로드하여 디자인을 적용합니다. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 구글 폰트(Pretendard)를 로드하여 감성적인 느낌을 더합니다. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #fef3c7; /* 연한 노란색 베이스 */
+        }
+        .container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        @media (min-width: 768px) {
+            .container {
+                flex-direction: row;
+            }
+        }
+        .input-section, .output-section {
+            padding: 1.5rem;
+            flex: 1;
+            height: 100%;
+        }
+        .card {
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1rem;
+        }
+        .button-group button {
+            transition: all 0.2s;
+        }
+        .button-group button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        /* AI 편집 기능의 로딩 스피너 */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border-left-color: #1d4ed8;
+            animation: spin 1s ease infinite;
+            display: none;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-[#fef3c7] text-[#333]">
+    <!-- 메인 컨테이너 -->
+    <div class="container md:flex">
+        <!-- 좌측: 입력 및 설정 영역 -->
+        <div class="input-section md:w-1/2 flex flex-col items-center overflow-auto">
+            <div class="w-full max-w-lg p-6 bg-white rounded-xl shadow-lg">
+                <h1 class="text-3xl font-bold mb-4 text-center text-[#3b82f6]">콘티마법사</h1>
+                <p class="text-gray-600 mb-6 text-center">이야기를 들려주세요. 멋진 콘티로 만들어 드릴게요!</p>
+                
+                <!-- 줄거리 입력창 -->
+                <div class="mb-6">
+                    <label for="storyInput" class="block text-gray-700 font-semibold mb-2">줄거리 입력</label>
+                    <textarea id="storyInput" rows="8" class="w-full p-3 rounded-lg border-2 border-gray-200 focus:outline-none focus:border-[#a7f3d0] transition-colors resize-none" placeholder="예: 한 고양이가 마법의 털실을 발견하고, 그것으로 신비한 모험을 떠나는 이야기..."></textarea>
+                    <div class="mt-2 flex justify-end">
+                        <button id="aiEditBtn" class="bg-[#dbeafe] text-[#3b82f6] px-4 py-2 rounded-full font-medium flex items-center gap-2">
+                            AI 편집 ✨ <div id="editSpinner" class="spinner"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 콘티 설정 -->
+                <div class="bg-gray-50 p-4 rounded-xl mb-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-4">콘티 설정</h2>
+                    
+                    <!-- 컷 수 설정 -->
+                    <div class="mb-4">
+                        <label for="cutCount" class="block text-gray-700 font-medium mb-2">컷(장면) 수: <span id="cutCountValue" class="text-[#3b82f6] font-bold">5</span></label>
+                        <input type="range" id="cutCount" min="3" max="15" value="5" class="w-full accent-[#a7f3d0]">
+                    </div>
+
+                    <!-- 콘티 분위기 -->
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-medium mb-2">콘티 분위기</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button class="atmosphere-btn w-full p-4 rounded-xl border-2 border-transparent bg-white shadow-sm flex flex-col items-center hover:border-[#a7f3d0] transition-colors" data-mood="따뜻한 일상">
+                                <span class="atmosphere-icon" id="icon-warm"></span>
+                                <span class="mt-2 text-gray-700 font-medium">따뜻한 일상</span>
+                            </button>
+                            <button class="atmosphere-btn w-full p-4 rounded-xl border-2 border-transparent bg-white shadow-sm flex flex-col items-center hover:border-[#a7f3d0] transition-colors" data-mood="신나는 모험">
+                                <span class="atmosphere-icon" id="icon-adventure"></span>
+                                <span class="mt-2 text-gray-700 font-medium">신나는 모험</span>
+                            </button>
+                            <button class="atmosphere-btn w-full p-4 rounded-xl border-2 border-transparent bg-white shadow-sm flex flex-col items-center hover:border-[#a7f3d0] transition-colors" data-mood="신비한 판타지">
+                                <span class="atmosphere-icon" id="icon-fantasy"></span>
+                                <span class="mt-2 text-gray-700 font-medium">신비한 판타지</span>
+                            </button>
+                            <button class="atmosphere-btn w-full p-4 rounded-xl border-2 border-transparent bg-white shadow-sm flex flex-col items-center hover:border-[#a7f3d0] transition-colors" data-mood="가슴 찡한 드라마">
+                                <span class="atmosphere-icon" id="icon-drama"></span>
+                                <span class="mt-2 text-gray-700 font-medium">가슴 찡한 드라마</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 등장인물 정보 (드롭다운) -->
+                    <details class="bg-white p-4 rounded-lg shadow-inner">
+                        <summary class="cursor-pointer text-gray-700 font-medium">
+                            등장인물 정보 (선택사항)
+                        </summary>
+                        <div class="mt-4">
+                            <label for="characterInfo" class="block text-sm text-gray-600 mb-2">
+                                이름, 성격, 외형 등을 자유롭게 입력하세요.
+                            </label>
+                            <textarea id="characterInfo" rows="3" class="w-full p-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#a7f3d0]"></textarea>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- 콘티 생성 버튼 -->
+                <button id="generateBtn" class="w-full bg-[#3b82f6] text-white px-6 py-3 rounded-full font-bold text-xl hover:bg-[#2563eb] transition-colors">
+                    콘티 만들기
+                </button>
+            </div>
+        </div>
+        
+        <!-- 우측: 결과물 출력 영역 -->
+        <div class="output-section md:w-1/2 flex flex-col items-center overflow-auto">
+            <div class="w-full max-w-lg p-6 bg-white rounded-xl shadow-lg flex-1 flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-gray-700">콘티 결과</h2>
+                    <div class="button-group flex gap-2">
+                        <button id="downloadBtn" class="bg-[#a7f3d0] text-[#3b82f6] px-4 py-2 rounded-full font-medium">
+                            내 이야기 저장하기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 콘티 카드가 표시될 영역 -->
+                <div id="storyboardOutput" class="flex-1 overflow-y-auto space-y-4">
+                    <div class="text-center text-gray-400 p-8 rounded-lg border-2 border-dashed border-gray-200">
+                        여기에 콘티가 생성됩니다.
+                    </div>
+                </div>
+
+                <!-- 사용자에게 메시지를 보여주는 모달 -->
+                <div id="messageModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center hidden">
+                    <div class="bg-white p-6 rounded-xl shadow-xl max-w-sm w-full text-center">
+                        <p id="modalMessage" class="text-gray-800 font-semibold mb-4"></p>
+                        <button id="modalCloseBtn" class="bg-[#a7f3d0] text-[#3b82f6] px-6 py-2 rounded-full font-medium">확인</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM 요소 가져오기
+        const storyInput = document.getElementById('storyInput');
+        const cutCountInput = document.getElementById('cutCount');
+        const cutCountValue = document.getElementById('cutCountValue');
+        const atmosphereBtns = document.querySelectorAll('.atmosphere-btn');
+        const characterInfoInput = document.getElementById('characterInfo');
+        const generateBtn = document.getElementById('generateBtn');
+        const aiEditBtn = document.getElementById('aiEditBtn');
+        const editSpinner = document.getElementById('editSpinner');
+        const storyboardOutput = document.getElementById('storyboardOutput');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const messageModal = document.getElementById('messageModal');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+        const apiKey = "";
+        
+        let selectedMood = '따뜻한 일상'; // 기본 분위기 설정
+        let storyboardData = []; // 콘티 데이터를 저장할 전역 변수
+
+        // 컷 수 슬라이더 값 업데이트
+        cutCountInput.addEventListener('input', (e) => {
+            cutCountValue.textContent = e.target.value;
+        });
+
+        // 분위기 선택 버튼 활성화/비활성화
+        atmosphereBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                atmosphereBtns.forEach(b => b.classList.remove('border-[#a7f3d0]', 'border-2'));
+                btn.classList.add('border-[#a7f3d0]', 'border-2');
+                selectedMood = btn.dataset.mood;
+            });
+        });
+        
+        // 초기 로딩 시 분위기 아이콘 생성
+        window.onload = async () => {
+             // 아이콘 생성
+            generateAndSetIcon('따뜻한 일상', 'icon-warm');
+            generateAndSetIcon('신나는 모험', 'icon-adventure');
+            generateAndSetIcon('신비한 판타지', 'icon-fantasy');
+            generateAndSetIcon('가슴 찡한 드라마', 'icon-drama');
+        };
+
+        async function generateAndSetIcon(mood, elementId) {
+            const prompt = `a simple icon representing a ${mood} mood for a storyboard. minimal, high contrast, black and white sketch.`;
+            const payload = { instances: { prompt: prompt }, parameters: { "sampleCount": 1} };
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.predictions && result.predictions.length > 0 && result.predictions[0].bytesBase64Encoded) {
+                    const imageUrl = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                    document.getElementById(elementId).innerHTML = `<img src="${imageUrl}" alt="${mood} icon" class="w-12 h-12">`;
+                }
+            } catch (error) {
+                console.error("Failed to generate icon:", error);
+            }
+        }
+
+        // '콘티 만들기' 버튼 클릭 이벤트
+        generateBtn.addEventListener('click', async () => {
+            const story = storyInput.value.trim();
+            const cutCount = parseInt(cutCountInput.value);
+            const characters = characterInfoInput.value.trim();
+
+            if (story.length < 10) {
+                showMessage('줄거리를 10자 이상 입력해주세요!');
+                return;
+            }
+
+            // 로딩 상태 시작
+            generateBtn.disabled = true;
+            generateBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            storyboardOutput.innerHTML = '<div class="text-center text-gray-400 p-8 rounded-lg border-2 border-dashed border-gray-200">콘티를 생성하는 중입니다...<br>잠시만 기다려주세요.</div>';
+
+            try {
+                // Gemini API를 사용하여 콘티 생성
+                storyboardData = await generateStoryboard(story, cutCount, selectedMood, characters);
+                renderStoryboard(storyboardData);
+            } catch (error) {
+                console.error("Storyboard generation failed:", error);
+                showMessage('콘티 생성에 실패했습니다. 다시 시도해 주세요.');
+                storyboardOutput.innerHTML = '<div class="text-center text-gray-400 p-8 rounded-lg border-2 border-dashed border-gray-200">콘티 생성에 실패했습니다.<br>다시 시도해 주세요.</div>';
+            } finally {
+                // 로딩 상태 종료
+                generateBtn.disabled = false;
+                generateBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        });
+
+        /**
+         * AI 편집 버튼 클릭 이벤트
+         * Gemini API를 사용하여 입력된 텍스트를 다듬습니다.
+         */
+        aiEditBtn.addEventListener('click', async () => {
+            const story = storyInput.value.trim();
+            if (story.length === 0) {
+                showMessage('편집할 줄거리가 없습니다.');
+                return;
+            }
+            
+            aiEditBtn.disabled = true;
+            aiEditBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            editSpinner.style.display = 'block';
+
+            try {
+                const prompt = `사용자가 입력한 줄거리의 문법을 수정하고, 더 자연스럽게 다듬어줘. 내용은 바꾸지 마: "${story}"`;
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                };
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const editedText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (editedText) {
+                    storyInput.value = editedText.trim();
+                    showMessage('줄거리가 AI에 의해 다듬어졌습니다!');
+                } else {
+                    showMessage('AI 편집에 실패했습니다. 다시 시도해 주세요.');
+                }
+            } catch (error) {
+                console.error("AI edit failed:", error);
+                showMessage('AI 편집에 실패했습니다. 다시 시도해 주세요.');
+            } finally {
+                aiEditBtn.disabled = false;
+                aiEditBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                editSpinner.style.display = 'none';
+            }
+        });
+
+        /**
+         * Gemini API를 사용하여 콘티를 생성하는 함수
+         */
+        async function generateStoryboard(story, cutCount, mood, characters) {
+            const systemPrompt = `당신은 유능한 웹툰/애니메이션 콘티 작가입니다. 사용자의 줄거리와 설정을 바탕으로 ${cutCount}컷의 콘티를 만들어주세요. 각 컷에는 '배경 그림', '대사', '설명글'을 포함해야 합니다. 대사는 등장인물이 구분될 수 있도록 [인물명] 형식으로 표시하고, 여러 줄일 경우 줄을 바꿔서 작성해주세요. 초등학교 3, 4학년이 이해할 수 있도록 쉬운 단어와 짧은 문장으로 작성하세요. 사용자의 등장인물 정보를 참고하여 콘티를 작성하세요. ${mood} 분위기에 맞게 감정을 살려주세요.`;
+            
+            const userQuery = `줄거리: "${story}".
+컷 수: ${cutCount}.
+콘티 분위기: ${mood}.
+등장인물 정보: "${characters || '없음'}".
+
+요청한 형식에 맞게 JSON 배열로만 응답하세요.
+[
+  {
+    "cut": 1,
+    "background": "배경 그림 설명",
+    "dialogue": "대사",
+    "narration": "설명글"
+  },
+  ...
+]`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                "cut": { "type": "NUMBER" },
+                                "background": { "type": "STRING" },
+                                "dialogue": { "type": "STRING" },
+                                "narration": { "type": "STRING" }
+                            }
+                        }
+                    }
+                }
+            };
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            
+            if (jsonText) {
+                try {
+                    return JSON.parse(jsonText);
+                } catch (e) {
+                    console.error("Failed to parse JSON response:", e);
+                    throw new Error("Invalid JSON response from API.");
+                }
+            } else {
+                throw new Error("No text content in API response.");
+            }
+        }
+
+        // 콘티를 HTML로 렌더링하는 함수
+        function renderStoryboard(data) {
+            storyboardOutput.innerHTML = ''; // 기존 내용 초기화
+            if (!data || data.length === 0) {
+                storyboardOutput.innerHTML = '<div class="text-center text-gray-400 p-8 rounded-lg border-2 border-dashed border-gray-200">콘티 생성에 실패했습니다.<br>다시 시도해 주세요.</div>';
+                return;
+            }
+
+            data.forEach(item => {
+                const cardHtml = `
+                    <div class="card bg-[#dbeafe] p-5 rounded-xl border-4 border-white shadow-lg" data-cut-id="${item.cut}">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-[#3b82f6]">컷 ${item.cut}</span>
+                            <button class="copy-cut-btn bg-[#a7f3d0] text-[#3b82f6] px-3 py-1 rounded-full text-xs font-medium">복사하기</button>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg">
+                            <p class="font-bold text-gray-800">배경 그림:</p>
+                            <p class="text-sm text-gray-600 mb-2 whitespace-pre-wrap">${item.background}</p>
+                            <p class="font-bold text-gray-800">대사:</p>
+                            <p class="text-sm text-gray-600 mb-2 whitespace-pre-wrap">${item.dialogue}</p>
+                            <p class="font-bold text-gray-800">설명글:</p>
+                            <p class="text-sm text-gray-600 whitespace-pre-wrap">${item.narration}</p>
+                        </div>
+                    </div>
+                `;
+                storyboardOutput.innerHTML += cardHtml;
+            });
+        }
+
+        // '전체 복사하기' 버튼은 삭제되었으므로, 개별 컷 복사 기능을 위한 이벤트 위임 추가
+        storyboardOutput.addEventListener('click', (e) => {
+            if (e.target.classList.contains('copy-cut-btn')) {
+                const card = e.target.closest('.card');
+                const cutId = card.dataset.cutId;
+                const cutData = storyboardData.find(item => item.cut == cutId);
+
+                if (cutData) {
+                    const textToCopy = `[컷 ${cutData.cut}]\n배경: ${cutData.background}\n대사: ${cutData.dialogue}\n설명글: ${cutData.narration}`;
+                    
+                    const tempTextArea = document.createElement('textarea');
+                    tempTextArea.value = textToCopy;
+                    document.body.appendChild(tempTextArea);
+                    tempTextArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempTextArea);
+                    
+                    showMessage(`'컷 ${cutData.cut}' 내용이 복사되었습니다!`);
+                }
+            }
+        });
+
+        // '내 이야기 저장하기' 버튼 클릭 이벤트
+        downloadBtn.addEventListener('click', () => {
+            if (storyboardData.length === 0) {
+                showMessage('저장할 콘티가 없습니다.');
+                return;
+            }
+
+            const allText = storyboardData.map(item => {
+                return `[컷 ${item.cut}]\n배경: ${item.background}\n대사: ${item.dialogue}\n설명글: ${item.narration}\n\n`;
+            }).join('');
+
+            const blob = new Blob([allText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '콘티마법사_콘티.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showMessage('콘티가 파일로 저장되었습니다!');
+        });
+
+        // 메시지 모달 표시 함수
+        function showMessage(message) {
+            modalMessage.textContent = message;
+            messageModal.classList.remove('hidden');
+        }
+
+        // 메시지 모달 닫기 버튼 이벤트
+        modalCloseBtn.addEventListener('click', () => {
+            messageModal.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
